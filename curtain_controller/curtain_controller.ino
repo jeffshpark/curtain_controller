@@ -43,17 +43,18 @@ void loop()
   switch (g_system_mode)
   {
   case SYSTEM_MODE_NORMAL:
-    /* Normal 모드: 정상 동작 */
-    Serial.println("[MODE] Normal");
-
+  {
     /* WiFi 재연결 체크 */
     WiFi_Reconnect();
 
-    /* Blynk 명령 처리 (커튼 제어) */
+    /* Blynk 명령 처리 (핸드폰으로부터 커튼 제어) */
     Blynk_Run();
 
+    /* 모터 상태 확인 */
+    MotorIf_State_e motor_state = MotorIf_GetState();
+
     /* 모터 에러 체크 */
-    if (MotorIf_GetState() == MOTOR_IF_STATE_ERROR)
+    if (motor_state == MOTOR_IF_STATE_ERROR)
     {
       Serial.println("[ERROR] 모터 에러 발생!");
       g_system_mode = SYSTEM_MODE_ERROR;
@@ -61,16 +62,22 @@ void loop()
     }
 
     /* 모터 IDLE 상태면 절전 모드 진입 */
-    if (MotorIf_GetState() == MOTOR_IF_STATE_IDLE)
+    if (motor_state == MOTOR_IF_STATE_IDLE)
     {
       Serial.println("[TRANSITION] Normal → Sleep");
       g_system_mode = SYSTEM_MODE_SLEEP;
     }
+    else if (motor_state == MOTOR_IF_STATE_RUNNING)
+    {
+      Serial.println("[모터] 동작 중...");
+    }
 
-    delay(10);
+    delay(100);
     break;
+  }
 
   case SYSTEM_MODE_SLEEP:
+  {
     /* Sleep 모드: 절전 모드 */
     Serial.println("[MODE] Sleep - 절전 진입");
 
@@ -78,12 +85,14 @@ void loop()
     Power_LightSleep(); // WiFi 패킷 수신 시 자동 웨이크업
     Power_WakeUp();
 
-    /* 와이파이 재연결 감지 시 Normal 모드 복귀 */
+    /* 웨이크업 후 Normal 모드 복귀 */
     Serial.println("[TRANSITION] Sleep → Normal (WiFi 패킷 수신)");
     g_system_mode = SYSTEM_MODE_NORMAL;
     break;
+  }
 
   case SYSTEM_MODE_ERROR:
+  {
     /* Error 모드: 에러 처리 */
     Serial.println("[MODE] Error - 모터 에러 상태");
 
@@ -100,6 +109,7 @@ void loop()
       delay(1000);
     }
     break;
+  }
 
   default:
     /* 비정상 상태 - Normal로 복귀 */
