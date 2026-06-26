@@ -27,6 +27,10 @@ void setup()
       .reset_pin = RESET_PIN};
   MotorIf_Init(&motor_config);
 
+  /* ESP32 부팅 초기 안정화 대기 (0.5초) */
+  /* STEP 핀의 노이즈 신호를 차단하기 위해 ENABLE 핀을 비활성화 후 대기 */
+  delay(500);
+
   /* Application 초기화 */
   Curtain_Init(&g_curtain,
                CURTAIN_TOTAL_STEPS,

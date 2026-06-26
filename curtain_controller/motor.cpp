@@ -66,9 +66,9 @@ Ret_e MotorIf_Init(const MotorIf_Config_t *config)
   pinMode(s_motor.reset_pin, OUTPUT);
 
   /* 초기 상태 설정 [1] */
-  digitalWrite(s_motor.reset_pin, HIGH); /* 리셋 해제 */
-  digitalWrite(s_motor.sleep_pin, HIGH); /* 정상동작 */
-  digitalWrite(s_motor.enable_pin, LOW); /* 출력 활성화 */
+  digitalWrite(s_motor.reset_pin, HIGH);  /* 리셋 해제 */
+  digitalWrite(s_motor.sleep_pin, HIGH);  /* 정상동작 */
+  digitalWrite(s_motor.enable_pin, HIGH); /* 출력 비활성화 - 부팅 노이즈 차단 */
 
   return RET_OK;
 }
