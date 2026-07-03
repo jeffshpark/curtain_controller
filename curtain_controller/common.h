@@ -6,9 +6,9 @@
 /* A4988 핀 정의 [1] */
 #define STEP_PIN 19
 #define DIR_PIN 18
-#define ENABLE_PIN 27
-#define SLEEP_PIN 26
-#define RESET_PIN 25
+#define ENABLE_PIN 21
+#define SLEEP_PIN 22
+#define RESET_PIN 23
 
 /* 커튼 설정 */
 #define CURTAIN_TOTAL_STEPS 10000U
