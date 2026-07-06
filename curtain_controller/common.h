@@ -15,13 +15,13 @@
 #define CURTAIN_SPEED_US 500U
 
 /* WiFi 설정 */
-#define WIFI_SSID "WiFi이름"
-#define WIFI_PASSWORD "WiFi비밀번호"
+#define WIFI_SSID "skyiptime75F9"    // U+Net07F0
+#define WIFI_PASSWORD "skylife5f9"   // #FB61FDG09
 
 /* Blynk 설정 */
-#define BLYNK_TEMPLATE_ID "TMPxxxxxxxxxx"
-#define BLYNK_TEMPLATE_NAME "CurtainController"
-#define BLYNK_AUTH_TOKEN "dummy_token_for_testing_xxxxxxxxxxxxxxxx"
+#define BLYNK_TEMPLATE_ID "TMPL6Bmryx2rZ"
+#define BLYNK_TEMPLATE_NAME "curtain controller"
+#define BLYNK_AUTH_TOKEN "atl18MNEfrv-_gMpWSlG09_An75QGDrb"
 
 /* Blynk Virtual Pin */
 #define VPIN_OPEN V1
