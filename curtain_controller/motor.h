@@ -1,8 +1,8 @@
 #ifndef MOTOR_H
 #define MOTOR_H
 
-#include "motor_if.h"
 #include "common.h"
+#include "motor_if.h" /* MW 내부 구현이므로 interface 참조 가능 */
 
 /*
  * MW Layer 내부 구현 헤더

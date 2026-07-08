@@ -1,6 +1,11 @@
 #include "power_manager.h"
+#include "motor_if.h"
+#include "esp_sleep.h"
+#include "esp_wifi.h"
+#include <WiFi.h>
 
-Ret_e Power_LightSleep(void) {
+Ret_e Power_LightSleep(void)
+{
   /* 모터 슬립 먼저 [1] */
   MotorIf_Sleep();
 
@@ -15,7 +20,8 @@ Ret_e Power_LightSleep(void) {
   return RET_OK;
 }
 
-Ret_e Power_WakeUp(void) {
+Ret_e Power_WakeUp(void)
+{
   /* WiFi 정상동작 복구 */
   WiFi.setSleep(false);
   esp_wifi_set_ps(WIFI_PS_NONE);

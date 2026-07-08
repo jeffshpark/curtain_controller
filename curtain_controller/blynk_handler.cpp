@@ -1,4 +1,5 @@
 #include "blynk_handler.h"
+#include "curtain.h"
 #include <BlynkSimpleEsp32.h>
 
 static Curtain_t *_curtain;

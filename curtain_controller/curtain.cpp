@@ -1,4 +1,5 @@
 #include "curtain.h"
+#include "motor_if.h"
 
 Ret_e Curtain_Init(Curtain_t *curtain,
                    uint32_t total_steps,
