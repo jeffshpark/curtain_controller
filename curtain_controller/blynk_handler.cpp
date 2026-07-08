@@ -70,3 +70,13 @@ void Blynk_Run(void)
 {
   Blynk.run();
 }
+
+void Blynk_NotifyError(void)
+{
+  Blynk.virtualWrite(VPIN_STATUS, "에러");
+}
+
+void Blynk_NotifyNormal(void)
+{
+  Blynk.virtualWrite(VPIN_STATUS, "정상");
+}

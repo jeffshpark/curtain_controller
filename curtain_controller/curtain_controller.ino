@@ -100,10 +100,14 @@ void loop()
     /* Error 모드: 에러 처리 */
     Serial.println("[MODE] Error - 모터 에러 상태");
 
+    /* Blynk를 통해 사용자에게 알림 */
+    Blynk_NotifyError();
+
     /* 모터 리셋 시도 */
     if (MotorIf_Reset() == RET_OK)
     {
       Serial.println("[TRANSITION] Error → Normal (모터 에러 해제)");
+      Blynk_NotifyNormal();
       g_system_mode = SYSTEM_MODE_NORMAL;
     }
     else
