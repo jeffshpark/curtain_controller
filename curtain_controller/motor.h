@@ -18,7 +18,9 @@ typedef struct
   uint8_t enable_pin;
   uint8_t sleep_pin;
   uint8_t reset_pin;
+  uint8_t fault_pin;
   MotorIf_State_e state;
+  uint32_t step_start_time; /* 스텝 시작 시간 (타임아웃 감지용) */
 } Motor_t;
 
 #endif

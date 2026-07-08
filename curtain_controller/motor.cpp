@@ -31,12 +31,36 @@ static void _Motor_Step(Motor_t *motor,
   digitalWrite(motor->dir_pin,
                (dir == MOTOR_IF_DIR_FORWARD) ? HIGH : LOW);
 
+  /* 타임아웃 계산 [1] */
+  /* 한 스텝: speed_us * 2 (HIGH + LOW) */
+  /* 예: 10,000 스텝 * 500µs * 2 = 10,000ms = 10초 */
+  /* 안전마진 추가: 5초 */
+  uint32_t expected_time_ms = (steps * speed_us * 2) / 1000 + 5000;
+  uint32_t step_start_time = millis();
+
   /* STEP 신호 [1]
    * "A low-to-high transition on the STEP
    *  input advances the motor one increment"
    * 최소 펄스폭: HIGH 1us, LOW 1us [1] */
   for (uint32_t i = 0; i < steps; i++)
   {
+    /* 타임아웃 감지 */
+    if (millis() - step_start_time > expected_time_ms)
+    {
+      Serial.println("[MOTOR] 타임아웃 감지!");
+      motor->state = MOTOR_IF_STATE_ERROR;
+      return;
+    }
+
+    /* 전류 감지 (FAULT 핀 체크) */
+    /* FAULT 핀이 LOW이면 과전류 발생 */
+    if (digitalRead(motor->fault_pin) == LOW)
+    {
+      Serial.println("[MOTOR] 과전류 감지!");
+      motor->state = MOTOR_IF_STATE_ERROR;
+      return;
+    }
+
     digitalWrite(motor->step_pin, HIGH);
     delayMicroseconds(speed_us);
     digitalWrite(motor->step_pin, LOW);
@@ -57,13 +81,16 @@ Ret_e MotorIf_Init(const MotorIf_Config_t *config)
   s_motor.enable_pin = config->enable_pin;
   s_motor.sleep_pin = config->sleep_pin;
   s_motor.reset_pin = config->reset_pin;
+  s_motor.fault_pin = config->fault_pin;
   s_motor.state = MOTOR_IF_STATE_IDLE;
+  s_motor.step_start_time = 0;
 
   pinMode(s_motor.step_pin, OUTPUT);
   pinMode(s_motor.dir_pin, OUTPUT);
   pinMode(s_motor.enable_pin, OUTPUT);
   pinMode(s_motor.sleep_pin, OUTPUT);
   pinMode(s_motor.reset_pin, OUTPUT);
+  pinMode(s_motor.fault_pin, INPUT); /* FAULT 핀 입력 */
 
   /* 초기 상태 설정 [1] */
   digitalWrite(s_motor.reset_pin, HIGH);  /* 리셋 해제 */

@@ -9,14 +9,15 @@
 #define ENABLE_PIN 21
 #define SLEEP_PIN 22
 #define RESET_PIN 23
+#define FAULT_PIN 4
 
 /* 커튼 설정 */
 #define CURTAIN_TOTAL_STEPS 10000U
 #define CURTAIN_SPEED_US 500U
 
 /* WiFi 설정 */
-#define WIFI_SSID "skyiptime75F9"    // U+Net07F0
-#define WIFI_PASSWORD "skylife5f9"   // #FB61FDG09
+#define WIFI_SSID "skyiptime75F9"  // U+Net07F0
+#define WIFI_PASSWORD "skylife5f9" // #FB61FDG09
 
 /* Blynk 설정 */
 #define BLYNK_TEMPLATE_ID "TMPL6Bmryx2rZ"

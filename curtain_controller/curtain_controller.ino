@@ -24,7 +24,8 @@ void setup()
       .dir_pin = DIR_PIN,
       .enable_pin = ENABLE_PIN,
       .sleep_pin = SLEEP_PIN,
-      .reset_pin = RESET_PIN};
+      .reset_pin = RESET_PIN,
+      .fault_pin = FAULT_PIN};
   MotorIf_Init(&motor_config);
 
   /* ESP32 부팅 초기 안정화 대기 (0.5초) */
