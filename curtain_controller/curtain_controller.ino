@@ -1,129 +1,80 @@
-/* Common Layer */
 #include "common.h"
-
-/* MW Layer - Interface만 참조 */
 #include "motor_if.h"
+#include <BlynkSimpleEsp32.h>
 
-/* Application Layer */
-#include "curtain.h"
-#include "wifi_manager.h"
-#include "blynk_handler.h"
-#include "power_manager.h"
+static bool g_move_requested = false;
+static MotorIf_Dir_e g_requested_dir = MOTOR_IF_DIR_FORWARD;
 
-/* 전역 객체 */
-static Curtain_t g_curtain;
-static System_Mode_e g_system_mode = SYSTEM_MODE_NORMAL;
+BLYNK_WRITE(V0)
+{
+  int value = param.asInt();
+
+  if (value == 0)
+  {
+    g_requested_dir = MOTOR_IF_DIR_FORWARD;
+    g_move_requested = true;
+    Serial.println("[Blynk] V0 = 0 -> 정방향 모터 동작");
+  }
+  else if (value == 1)
+  {
+    g_requested_dir = MOTOR_IF_DIR_BACKWARD;
+    g_move_requested = true;
+    Serial.println("[Blynk] V0 = 1 -> 역방향 모터 동작");
+  }
+}
 
 void setup()
 {
   Serial.begin(115200);
 
-  /* MW 초기화 (Interface 통해서) */
   MotorIf_Config_t motor_config = {
       .step_pin = STEP_PIN,
       .dir_pin = DIR_PIN,
       .enable_pin = ENABLE_PIN,
       .sleep_pin = SLEEP_PIN,
-      .reset_pin = RESET_PIN,
-      .fault_pin = FAULT_PIN};
-  MotorIf_Init(&motor_config);
+      .reset_pin = RESET_PIN};
 
-  /* ESP32 부팅 초기 안정화 대기 (0.5초) */
-  /* STEP 핀의 노이즈 신호를 차단하기 위해 ENABLE 핀을 비활성화 후 대기 */
+  MotorIf_Init(&motor_config);
   delay(500);
 
-  /* Application 초기화 */
-  Curtain_Init(&g_curtain,
-               CURTAIN_TOTAL_STEPS,
-               CURTAIN_SPEED_US);
+  Blynk.begin(BLYNK_AUTH_TOKEN, WIFI_SSID, WIFI_PASSWORD);
 
-  WiFi_Init(WIFI_SSID, WIFI_PASSWORD);
-  Blynk_Init(BLYNK_AUTH_TOKEN, &g_curtain);
-
-  Serial.println("커튼 제어기 초기화 완료!");
+  Serial.println("모터 제어기 초기화 완료!");
 }
 
 void loop()
 {
-  switch (g_system_mode)
+  Blynk.run();
+
+  if (g_move_requested)
   {
-  case SYSTEM_MODE_NORMAL:
-  {
-    /* WiFi 재연결 체크 */
-    WiFi_Reconnect();
-
-    /* Blynk 명령 처리 (핸드폰으로부터 커튼 제어) */
-    Blynk_Run();
-
-    /* 모터 상태 확인 */
-    MotorIf_State_e motor_state = MotorIf_GetState();
-
-    /* 모터 에러 체크 */
-    if (motor_state == MOTOR_IF_STATE_ERROR)
+    if (MotorIf_GetState() == MOTOR_IF_STATE_RUNNING)
     {
-      Serial.println("[ERROR] 모터 에러 발생!");
-      g_system_mode = SYSTEM_MODE_ERROR;
-      break;
-    }
-
-    /* 모터 IDLE 상태면 절전 모드 진입 */
-    if (motor_state == MOTOR_IF_STATE_IDLE)
-    {
-      Serial.println("[TRANSITION] Normal → Sleep");
-      g_system_mode = SYSTEM_MODE_SLEEP;
-    }
-    else if (motor_state == MOTOR_IF_STATE_RUNNING)
-    {
-      Serial.println("[모터] 동작 중...");
-    }
-
-    delay(100);
-    break;
-  }
-
-  case SYSTEM_MODE_SLEEP:
-  {
-    /* Sleep 모드: 절전 모드 */
-    Serial.println("[MODE] Sleep - 절전 진입");
-
-    /* 모터와 ESP32 절전 */
-    Power_LightSleep(); // WiFi 패킷 수신 시 자동 웨이크업
-    Power_WakeUp();
-
-    /* 웨이크업 후 Normal 모드 복귀 */
-    Serial.println("[TRANSITION] Sleep → Normal (WiFi 패킷 수신)");
-    g_system_mode = SYSTEM_MODE_NORMAL;
-    break;
-  }
-
-  case SYSTEM_MODE_ERROR:
-  {
-    /* Error 모드: 에러 처리 */
-    Serial.println("[MODE] Error - 모터 에러 상태");
-
-    /* Blynk를 통해 사용자에게 알림 */
-    Blynk_NotifyError();
-
-    /* 모터 리셋 시도 */
-    if (MotorIf_Reset() == RET_OK)
-    {
-      Serial.println("[TRANSITION] Error → Normal (모터 에러 해제)");
-      Blynk_NotifyNormal();
-      g_system_mode = SYSTEM_MODE_NORMAL;
+      Serial.println("[모터] 이미 동작 중이어서 대기합니다.");
     }
     else
     {
-      /* 에러 해제 실패 시 대기 */
-      Serial.println("[ERROR] 모터 리셋 실패, 재시도 중...");
-      delay(1000);
+      MotorIf_Cmd_t cmd = {
+          .dir = g_requested_dir,
+          .steps = CURTAIN_TOTAL_STEPS,
+          .speed_us = CURTAIN_SPEED_US};
+
+      MotorIf_WakeUp();
+      Ret_e ret = MotorIf_Move(&cmd);
+      MotorIf_Sleep();
+
+      if (ret == RET_OK)
+      {
+        Serial.println("[모터] 동작 완료");
+      }
+      else
+      {
+        Serial.println("[모터] 동작 실패");
+      }
     }
-    break;
+
+    g_move_requested = false;
   }
 
-  default:
-    /* 비정상 상태 - Normal로 복귀 */
-    Serial.println("[WARNING] 알 수 없는 모드, Normal로 복귀");
-    g_system_mode = SYSTEM_MODE_NORMAL;
-    break;
-  }
+  delay(10);
 }
