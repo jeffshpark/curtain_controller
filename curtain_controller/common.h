@@ -9,7 +9,6 @@
 #define ENABLE_PIN 21
 #define SLEEP_PIN 22
 #define RESET_PIN 23
-#define FAULT_PIN 4
 
 /* 커튼 설정 */
 #define CURTAIN_TOTAL_STEPS 10000U

@@ -52,15 +52,6 @@ static void _Motor_Step(Motor_t *motor,
       return;
     }
 
-    /* 전류 감지 (FAULT 핀 체크) */
-    /* FAULT 핀이 LOW이면 과전류 발생 */
-    if (digitalRead(motor->fault_pin) == LOW)
-    {
-      Serial.println("[MOTOR] 과전류 감지!");
-      motor->state = MOTOR_IF_STATE_ERROR;
-      return;
-    }
-
     digitalWrite(motor->step_pin, HIGH);
     delayMicroseconds(speed_us);
     digitalWrite(motor->step_pin, LOW);
@@ -81,7 +72,6 @@ Ret_e MotorIf_Init(const MotorIf_Config_t *config)
   s_motor.enable_pin = config->enable_pin;
   s_motor.sleep_pin = config->sleep_pin;
   s_motor.reset_pin = config->reset_pin;
-  s_motor.fault_pin = config->fault_pin;
   s_motor.state = MOTOR_IF_STATE_IDLE;
   s_motor.step_start_time = 0;
 
@@ -90,7 +80,6 @@ Ret_e MotorIf_Init(const MotorIf_Config_t *config)
   pinMode(s_motor.enable_pin, OUTPUT);
   pinMode(s_motor.sleep_pin, OUTPUT);
   pinMode(s_motor.reset_pin, OUTPUT);
-  pinMode(s_motor.fault_pin, INPUT); /* FAULT 핀 입력 */
 
   /* 초기 상태 설정 [1] */
   digitalWrite(s_motor.reset_pin, HIGH);  /* 리셋 해제 */

@@ -34,7 +34,6 @@ typedef struct
   uint8_t enable_pin;
   uint8_t sleep_pin;
   uint8_t reset_pin;
-  uint8_t fault_pin;
 } MotorIf_Config_t;
 
 /* 모터 제어 커맨드 타입 */
