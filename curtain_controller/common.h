@@ -12,7 +12,7 @@
 
 /* 커튼 설정 */
 #define CURTAIN_TOTAL_STEPS 10000U
-#define CURTAIN_SPEED_US 500U
+#define CURTAIN_SPEED_US 1000U /* 1ms 주기 (TaskScheduler 통합) */
 
 /* WiFi 설정 */
 #define WIFI_SSID "skyiptime75F9"  // U+Net07F0

@@ -32,7 +32,7 @@ Ret_e Curtain_Open(Curtain_t *curtain)
   /* MW Interface 통해서만 접근! */
   MotorIf_WakeUp();
   Ret_e ret = MotorIf_Move(&cmd);
-  MotorIf_Sleep();
+  /* 슬립은 시스템 상태 머신에서 처리 */
 
   if (ret == RET_OK)
   {
@@ -59,7 +59,7 @@ Ret_e Curtain_Close(Curtain_t *curtain)
   /* MW Interface 통해서만 접근! */
   MotorIf_WakeUp();
   Ret_e ret = MotorIf_Move(&cmd);
-  MotorIf_Sleep();
+  /* 슬립은 시스템 상태 머신에서 처리 */
 
   if (ret == RET_OK)
   {

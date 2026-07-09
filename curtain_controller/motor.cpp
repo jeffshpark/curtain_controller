@@ -22,43 +22,6 @@ static void _Motor_Disable(Motor_t *motor)
   digitalWrite(motor->enable_pin, HIGH);
 }
 
-static void _Motor_Step(Motor_t *motor,
-                        MotorIf_Dir_e dir,
-                        uint32_t steps,
-                        uint32_t speed_us)
-{
-  /* 방향 설정 [1] */
-  digitalWrite(motor->dir_pin,
-               (dir == MOTOR_IF_DIR_FORWARD) ? HIGH : LOW);
-
-  /* 타임아웃 계산 [1] */
-  /* 한 스텝: speed_us * 2 (HIGH + LOW) */
-  /* 예: 10,000 스텝 * 500µs * 2 = 10,000ms = 10초 */
-  /* 안전마진 추가: 5초 */
-  uint32_t expected_time_ms = (steps * speed_us * 2) / 1000 + 5000;
-  uint32_t step_start_time = millis();
-
-  /* STEP 신호 [1]
-   * "A low-to-high transition on the STEP
-   *  input advances the motor one increment"
-   * 최소 펄스폭: HIGH 1us, LOW 1us [1] */
-  for (uint32_t i = 0; i < steps; i++)
-  {
-    /* 타임아웃 감지 */
-    if (millis() - step_start_time > expected_time_ms)
-    {
-      Serial.println("[MOTOR] 타임아웃 감지!");
-      motor->state = MOTOR_IF_STATE_ERROR;
-      return;
-    }
-
-    digitalWrite(motor->step_pin, HIGH);
-    delayMicroseconds(speed_us);
-    digitalWrite(motor->step_pin, LOW);
-    delayMicroseconds(speed_us);
-  }
-}
-
 /*
  * Interface 함수 구현
  */
@@ -73,7 +36,15 @@ Ret_e MotorIf_Init(const MotorIf_Config_t *config)
   s_motor.sleep_pin = config->sleep_pin;
   s_motor.reset_pin = config->reset_pin;
   s_motor.state = MOTOR_IF_STATE_IDLE;
+
+  /* 스텝 진행 상태 초기화 */
+  s_motor.current_step = 0;
+  s_motor.target_steps = 0;
+  s_motor.direction = MOTOR_IF_DIR_FORWARD;
+  s_motor.speed_us = 0;
+  s_motor.last_step_time = 0;
   s_motor.step_start_time = 0;
+  s_motor.step_pin_state = FALSE;
 
   pinMode(s_motor.step_pin, OUTPUT);
   pinMode(s_motor.dir_pin, OUTPUT);
@@ -98,12 +69,82 @@ Ret_e MotorIf_Move(const MotorIf_Cmd_t *cmd)
   if (s_motor.state == MOTOR_IF_STATE_RUNNING)
     return RET_BUSY;
 
-  s_motor.state = MOTOR_IF_STATE_RUNNING;
+  /* 이동 파라미터 설정 (비블로킹) */
+  s_motor.target_steps = cmd->steps;
+  s_motor.current_step = 0;
+  s_motor.direction = cmd->dir;
+  s_motor.speed_us = cmd->speed_us;
+  s_motor.step_start_time = millis();
+  s_motor.last_step_time = micros();
+  s_motor.step_pin_state = FALSE;
+
+  /* 방향 설정 [1] */
+  digitalWrite(s_motor.dir_pin,
+               (cmd->dir == MOTOR_IF_DIR_FORWARD) ? HIGH : LOW);
+
+  /* 모터 활성화 및 상태 변경 */
   _Motor_Enable(&s_motor);
-  _Motor_Step(&s_motor, cmd->dir, cmd->steps, cmd->speed_us);
-  s_motor.state = MOTOR_IF_STATE_IDLE;
+  s_motor.state = MOTOR_IF_STATE_RUNNING;
+
+  Serial.print("[MOTOR] 이동 시작: ");
+  Serial.print(cmd->steps);
+  Serial.println(" 스텝");
 
   return RET_OK;
+}
+
+/*
+ * 모터 스텝 진행 처리 (태스크에서 주기적으로 호출)
+ * - 한 번 호출될 때마다 스텝 펄스의 HIGH 또는 LOW 처리
+ * - speed_us 간격으로 HIGH/LOW 토글
+ */
+void MotorIf_Process(void)
+{
+  /* RUNNING 상태가 아니면 처리 안 함 */
+  if (s_motor.state != MOTOR_IF_STATE_RUNNING)
+    return;
+
+  uint32_t current_time_us = micros();
+
+  /* 타임아웃 체크 */
+  uint32_t expected_time_ms = (s_motor.target_steps * s_motor.speed_us * 2) / 1000 + 5000;
+  if (millis() - s_motor.step_start_time > expected_time_ms)
+  {
+    Serial.println("[MOTOR] 타임아웃 감지!");
+    s_motor.state = MOTOR_IF_STATE_ERROR;
+    _Motor_Disable(&s_motor);
+    return;
+  }
+
+  /* speed_us 간격 체크 */
+  if (current_time_us - s_motor.last_step_time < s_motor.speed_us)
+    return;
+
+  /* STEP 핀 토글 */
+  if (!s_motor.step_pin_state)
+  {
+    /* LOW → HIGH */
+    digitalWrite(s_motor.step_pin, HIGH);
+    s_motor.step_pin_state = TRUE;
+  }
+  else
+  {
+    /* HIGH → LOW (한 스텝 완료) */
+    digitalWrite(s_motor.step_pin, LOW);
+    s_motor.step_pin_state = FALSE;
+    s_motor.current_step++;
+
+    /* 목표 스텝 도달 확인 */
+    if (s_motor.current_step >= s_motor.target_steps)
+    {
+      Serial.println("[MOTOR] 이동 완료!");
+      s_motor.state = MOTOR_IF_STATE_IDLE;
+      /* 모터 비활성화는 슬립 시 처리 */
+      return;
+    }
+  }
+
+  s_motor.last_step_time = current_time_us;
 }
 
 Ret_e MotorIf_Sleep(void)

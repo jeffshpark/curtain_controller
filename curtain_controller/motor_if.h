@@ -51,6 +51,7 @@ typedef struct
  */
 Ret_e MotorIf_Init(const MotorIf_Config_t *config);
 Ret_e MotorIf_Move(const MotorIf_Cmd_t *cmd);
+void MotorIf_Process(void); /* 태스크 스케줄러에서 주기적으로 호출 */
 Ret_e MotorIf_Sleep(void);
 Ret_e MotorIf_WakeUp(void);
 Ret_e MotorIf_Reset(void);

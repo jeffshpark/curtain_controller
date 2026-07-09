@@ -9,54 +9,36 @@
 #include "wifi_manager.h"
 #include "blynk_handler.h"
 #include "power_manager.h"
+#include "task_scheduler.h"
 
 /* 전역 객체 */
 static Curtain_t g_curtain;
 static System_Mode_e g_system_mode = SYSTEM_MODE_NORMAL;
 
-void setup()
+/* ===== 태스크 함수들 ===== */
+
+/*
+ * Task 1ms: 모터 스텝 처리
+ * - 비블로킹 방식으로 스텝 펄스 생성
+ */
+void Task_MotorProcess(void)
 {
-  Serial.begin(115200);
-
-  /* MW 초기화 (Interface 통해서) */
-  MotorIf_Config_t motor_config = {
-      .step_pin = STEP_PIN,
-      .dir_pin = DIR_PIN,
-      .enable_pin = ENABLE_PIN,
-      .sleep_pin = SLEEP_PIN,
-      .reset_pin = RESET_PIN};
-  MotorIf_Init(&motor_config);
-
-  /* ESP32 부팅 초기 안정화 대기 (0.5초) */
-  /* STEP 핀의 노이즈 신호를 차단하기 위해 ENABLE 핀을 비활성화 후 대기 */
-  delay(500);
-
-  /* Application 초기화 */
-  Curtain_Init(&g_curtain,
-               CURTAIN_TOTAL_STEPS,
-               CURTAIN_SPEED_US);
-
-  WiFi_Init(WIFI_SSID, WIFI_PASSWORD);
-  Blynk_Init(BLYNK_AUTH_TOKEN, &g_curtain);
-
-  Serial.println("커튼 제어기 초기화 완료!");
+  MotorIf_Process();
 }
 
-void loop()
+/*
+ * Task 10ms: 시스템 상태 머신
+ * - 모터 상태 모니터링
+ * - NORMAL/SLEEP/ERROR 모드 전환
+ */
+void Task_SystemStateMachine(void)
 {
+  MotorIf_State_e motor_state = MotorIf_GetState();
+
   switch (g_system_mode)
   {
   case SYSTEM_MODE_NORMAL:
   {
-    /* WiFi 재연결 체크 */
-    WiFi_Reconnect();
-
-    /* Blynk 명령 처리 (핸드폰으로부터 커튼 제어) */
-    Blynk_Run();
-
-    /* 모터 상태 확인 */
-    MotorIf_State_e motor_state = MotorIf_GetState();
-
     /* 모터 에러 체크 */
     if (motor_state == MOTOR_IF_STATE_ERROR)
     {
@@ -68,15 +50,12 @@ void loop()
     /* 모터 IDLE 상태면 절전 모드 진입 */
     if (motor_state == MOTOR_IF_STATE_IDLE)
     {
+      /* 모터 슬립 */
+      MotorIf_Sleep();
+
       Serial.println("[TRANSITION] Normal → Sleep");
       g_system_mode = SYSTEM_MODE_SLEEP;
     }
-    else if (motor_state == MOTOR_IF_STATE_RUNNING)
-    {
-      Serial.println("[모터] 동작 중...");
-    }
-
-    delay(100);
     break;
   }
 
@@ -114,7 +93,6 @@ void loop()
     {
       /* 에러 해제 실패 시 대기 */
       Serial.println("[ERROR] 모터 리셋 실패, 재시도 중...");
-      delay(1000);
     }
     break;
   }
@@ -125,4 +103,73 @@ void loop()
     g_system_mode = SYSTEM_MODE_NORMAL;
     break;
   }
+}
+
+/*
+ * Task 5ms: Blynk 실행
+ * - 핸드폰으로부터 커튼 제어 명령 처리
+ */
+void Task_BlynkRun(void)
+{
+  if (g_system_mode == SYSTEM_MODE_NORMAL)
+  {
+    Blynk_Run();
+  }
+}
+
+/*
+ * Task 1000ms: WiFi 재연결 체크
+ * - WiFi 연결 상태 모니터링 및 재연결
+ */
+void Task_WiFiReconnect(void)
+{
+  if (g_system_mode == SYSTEM_MODE_NORMAL)
+  {
+    WiFi_Reconnect();
+  }
+}
+
+/* ===== 초기화 및 메인 루프 ===== */
+
+void setup()
+{
+  Serial.begin(115200);
+
+  /* Task Scheduler 초기화 */
+  TaskScheduler_Init();
+
+  /* MW 초기화 (Interface 통해서) */
+  MotorIf_Config_t motor_config = {
+      .step_pin = STEP_PIN,
+      .dir_pin = DIR_PIN,
+      .enable_pin = ENABLE_PIN,
+      .sleep_pin = SLEEP_PIN,
+      .reset_pin = RESET_PIN};
+  MotorIf_Init(&motor_config);
+
+  /* ESP32 부팅 초기 안정화 대기 (0.5초) */
+  /* STEP 핀의 노이즈 신호를 차단하기 위해 ENABLE 핀을 비활성화 후 대기 */
+  delay(500);
+
+  /* Application 초기화 */
+  Curtain_Init(&g_curtain,
+               CURTAIN_TOTAL_STEPS,
+               CURTAIN_SPEED_US);
+
+  WiFi_Init(WIFI_SSID, WIFI_PASSWORD);
+  Blynk_Init(BLYNK_AUTH_TOKEN, &g_curtain);
+
+  /* 태스크 등록 (주기별로 정렬) */
+  TaskScheduler_Register(Task_MotorProcess, 1);        /* 1ms: 모터 스텝 처리 */
+  TaskScheduler_Register(Task_BlynkRun, 5);            /* 5ms: Blynk 실행 */
+  TaskScheduler_Register(Task_SystemStateMachine, 10); /* 10ms: 시스템 상태 머신 */
+  TaskScheduler_Register(Task_WiFiReconnect, 1000);    /* 1000ms: WiFi 재연결 */
+
+  Serial.println("커튼 제어기 초기화 완료!");
+}
+
+void loop()
+{
+  /* Task Scheduler가 모든 작업을 주기별로 처리 */
+  TaskScheduler_Run();
 }
