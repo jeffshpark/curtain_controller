@@ -18,5 +18,6 @@ Ret_e Blynk_Init(const char *auth,
 void Blynk_Run(void);
 void Blynk_NotifyError(void);
 void Blynk_NotifyNormal(void);
+bool_t Blynk_IsConnected(void);
 
 #endif

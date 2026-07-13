@@ -11,7 +11,7 @@
 #define RESET_PIN 23
 
 /* 커튼 설정 */
-#define CURTAIN_TOTAL_STEPS 10000U
+#define CURTAIN_TOTAL_STEPS 5000U
 #define CURTAIN_SPEED_US 1000U /* 1ms 주기 (TaskScheduler 통합) */
 
 /* WiFi 설정 */
