@@ -33,7 +33,13 @@ void Task_MotorProcess(void)
  */
 void Task_SystemStateMachine(void)
 {
+  static MotorIf_State_e prev_motor_state = MOTOR_IF_STATE_IDLE;
   MotorIf_State_e motor_state = MotorIf_GetState();
+
+  if (prev_motor_state == MOTOR_IF_STATE_RUNNING && motor_state == MOTOR_IF_STATE_IDLE)
+  {
+    Blynk_ResetControlPins();
+  }
 
   switch (g_system_mode)
   {
@@ -103,6 +109,8 @@ void Task_SystemStateMachine(void)
     g_system_mode = SYSTEM_MODE_NORMAL;
     break;
   }
+
+  prev_motor_state = motor_state;
 }
 
 /*

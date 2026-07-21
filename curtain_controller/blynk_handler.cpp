@@ -124,6 +124,12 @@ BLYNK_WRITE(V1)
   }
 }
 
+void Blynk_ResetControlPins(void)
+{
+  Blynk.virtualWrite(V0, 0);
+  Blynk.virtualWrite(V1, 0);
+}
+
 Ret_e Blynk_Init(const char *auth,
                  Curtain_t *curtain)
 {

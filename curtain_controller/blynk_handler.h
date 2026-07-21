@@ -16,6 +16,7 @@ typedef struct Curtain_s Curtain_t;
 Ret_e Blynk_Init(const char *auth,
                  Curtain_t *curtain);
 void Blynk_Run(void);
+void Blynk_ResetControlPins(void);
 void Blynk_NotifyError(void);
 void Blynk_NotifyNormal(void);
 bool_t Blynk_IsConnected(void);
