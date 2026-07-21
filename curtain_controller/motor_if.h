@@ -44,6 +44,8 @@ typedef struct
   uint32_t speed_us;
 } MotorIf_Cmd_t;
 
+#define MOTOR_IF_STEPS_CONTINUOUS UINT32_MAX
+
 /*
  * Interface 함수 선언
  * Application → MW 방향만 허용
@@ -51,6 +53,8 @@ typedef struct
  */
 Ret_e MotorIf_Init(const MotorIf_Config_t *config);
 Ret_e MotorIf_Move(const MotorIf_Cmd_t *cmd);
+Ret_e MotorIf_Run(MotorIf_Dir_e dir, uint32_t speed_us);
+Ret_e MotorIf_Stop(void);
 void MotorIf_Process(void); /* 태스크 스케줄러에서 주기적으로 호출 */
 Ret_e MotorIf_Sleep(void);
 Ret_e MotorIf_WakeUp(void);

@@ -93,6 +93,53 @@ Ret_e MotorIf_Move(const MotorIf_Cmd_t *cmd)
   return RET_OK;
 }
 
+Ret_e MotorIf_Run(MotorIf_Dir_e dir, uint32_t speed_us)
+{
+  if (s_motor.state == MOTOR_IF_STATE_SLEEP || s_motor.state == MOTOR_IF_STATE_ERROR)
+    return RET_ERROR;
+  if (s_motor.state == MOTOR_IF_STATE_RUNNING)
+  {
+    if (s_motor.direction == dir)
+      return RET_OK;
+
+    _Motor_Disable(&s_motor);
+    s_motor.state = MOTOR_IF_STATE_IDLE;
+  }
+
+  s_motor.target_steps = MOTOR_IF_STEPS_CONTINUOUS;
+  s_motor.current_step = 0;
+  s_motor.direction = dir;
+  s_motor.speed_us = speed_us;
+  s_motor.step_start_time = millis();
+  s_motor.last_step_time = micros();
+  s_motor.step_pin_state = FALSE;
+
+  digitalWrite(s_motor.dir_pin,
+               (dir == MOTOR_IF_DIR_FORWARD) ? HIGH : LOW);
+
+  _Motor_Enable(&s_motor);
+  s_motor.state = MOTOR_IF_STATE_RUNNING;
+
+  Serial.println("[MOTOR] 연속 회전 시작");
+  return RET_OK;
+}
+
+Ret_e MotorIf_Stop(void)
+{
+  if (s_motor.state == MOTOR_IF_STATE_SLEEP || s_motor.state == MOTOR_IF_STATE_ERROR)
+    return RET_ERROR;
+
+  digitalWrite(s_motor.step_pin, LOW);
+  _Motor_Disable(&s_motor);
+  s_motor.state = MOTOR_IF_STATE_IDLE;
+  s_motor.current_step = 0;
+  s_motor.target_steps = 0;
+  s_motor.step_pin_state = FALSE;
+
+  Serial.println("[MOTOR] 정지");
+  return RET_OK;
+}
+
 /*
  * 모터 스텝 진행 처리 (태스크에서 주기적으로 호출)
  * - 한 번 호출될 때마다 스텝 펄스의 HIGH 또는 LOW 처리
@@ -107,7 +154,16 @@ void MotorIf_Process(void)
   uint32_t current_time_us = micros();
 
   /* 타임아웃 체크 */
-  uint32_t expected_time_ms = (s_motor.target_steps * s_motor.speed_us * 2) / 1000 + 5000;
+  uint32_t expected_time_ms;
+  if (s_motor.target_steps == MOTOR_IF_STEPS_CONTINUOUS)
+  {
+    expected_time_ms = UINT32_MAX;
+  }
+  else
+  {
+    expected_time_ms = (s_motor.target_steps * s_motor.speed_us * 2) / 1000 + 5000;
+  }
+
   if (millis() - s_motor.step_start_time > expected_time_ms)
   {
     Serial.println("[MOTOR] 타임아웃 감지!");
@@ -132,15 +188,19 @@ void MotorIf_Process(void)
     /* HIGH → LOW (한 스텝 완료) */
     digitalWrite(s_motor.step_pin, LOW);
     s_motor.step_pin_state = FALSE;
-    s_motor.current_step++;
 
-    /* 목표 스텝 도달 확인 */
-    if (s_motor.current_step >= s_motor.target_steps)
+    if (s_motor.target_steps != MOTOR_IF_STEPS_CONTINUOUS)
     {
-      Serial.println("[MOTOR] 이동 완료!");
-      s_motor.state = MOTOR_IF_STATE_IDLE;
-      /* 모터 비활성화는 슬립 시 처리 */
-      return;
+      s_motor.current_step++;
+
+      /* 목표 스텝 도달 확인 */
+      if (s_motor.current_step >= s_motor.target_steps)
+      {
+        Serial.println("[MOTOR] 이동 완료!");
+        s_motor.state = MOTOR_IF_STATE_IDLE;
+        /* 모터 비활성화는 슬립 시 처리 */
+        return;
+      }
     }
   }
 

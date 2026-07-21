@@ -15,8 +15,8 @@
 #define CURTAIN_SPEED_US 1000U /* 1ms 주기 (TaskScheduler 통합) */
 
 /* WiFi 설정 */
-#define WIFI_SSID "skyiptime75F9"  // U+Net07F0
-#define WIFI_PASSWORD "skylife5f9" // #FB61FDG09
+#define WIFI_SSID "U+Net07F0"  // U+Net07F0     skyiptime75F9
+#define WIFI_PASSWORD "#FB61FDG09" // #FB61FDG09    skylife5f9
 
 /* Blynk 설정 */
 #define BLYNK_TEMPLATE_ID "TMPL6Bmryx2rZ"
