@@ -33,6 +33,7 @@ BLYNK_WRITE(V0)
 
   if (v == 1)
   {
+    Blynk.virtualWrite(V1, 0);
     Serial.println("[핸드폰] V0 정방향 회전 명령 수신");
     Ret_e ret = MotorIf_Run(MOTOR_IF_DIR_FORWARD, CURTAIN_SPEED_US);
 
@@ -87,6 +88,7 @@ BLYNK_WRITE(V1)
 
   if (v == 1)
   {
+    Blynk.virtualWrite(V0, 0);
     Serial.println("[핸드폰] V1 역방향 회전 명령 수신");
     Ret_e ret = MotorIf_Run(MOTOR_IF_DIR_BACKWARD, CURTAIN_SPEED_US);
 
