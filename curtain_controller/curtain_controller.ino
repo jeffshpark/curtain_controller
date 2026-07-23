@@ -36,7 +36,8 @@ void Task_SystemStateMachine(void)
   static MotorIf_State_e prev_motor_state = MOTOR_IF_STATE_IDLE;
   MotorIf_State_e motor_state = MotorIf_GetState();
 
-  if (prev_motor_state == MOTOR_IF_STATE_RUNNING && motor_state == MOTOR_IF_STATE_IDLE)
+  if (prev_motor_state == MOTOR_IF_STATE_RUNNING &&
+      (motor_state == MOTOR_IF_STATE_IDLE || motor_state == MOTOR_IF_STATE_SLEEP))
   {
     Blynk_ResetControlPins();
   }
@@ -51,16 +52,6 @@ void Task_SystemStateMachine(void)
       Serial.println("[ERROR] 모터 에러 발생!");
       g_system_mode = SYSTEM_MODE_ERROR;
       break;
-    }
-
-    /* 모터 IDLE 상태면 절전 모드 진입 */
-    if (motor_state == MOTOR_IF_STATE_IDLE)
-    {
-      /* 모터 슬립 */
-      MotorIf_Sleep();
-
-      Serial.println("[TRANSITION] Normal → Sleep");
-      g_system_mode = SYSTEM_MODE_SLEEP;
     }
     break;
   }

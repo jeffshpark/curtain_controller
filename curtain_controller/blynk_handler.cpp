@@ -60,8 +60,10 @@ BLYNK_WRITE(V0)
 
     if (ret == RET_OK)
     {
+      delay(100);
+      MotorIf_Sleep();
       Blynk.virtualWrite(VPIN_STATUS, "정지");
-      Serial.println("[커튼] 모터 정지");
+      Serial.println("[커튼] 모터 정지 후 슬립 진입");
     }
     else
     {
@@ -115,8 +117,10 @@ BLYNK_WRITE(V1)
 
     if (ret == RET_OK)
     {
+      delay(100);
+      MotorIf_Sleep();
       Blynk.virtualWrite(VPIN_STATUS, "정지");
-      Serial.println("[커튼] 모터 정지");
+      Serial.println("[커튼] 모터 정지 후 슬립 진입");
     }
     else
     {

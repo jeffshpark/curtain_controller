@@ -95,8 +95,14 @@ Ret_e MotorIf_Move(const MotorIf_Cmd_t *cmd)
 
 Ret_e MotorIf_Run(MotorIf_Dir_e dir, uint32_t speed_us)
 {
-  if (s_motor.state == MOTOR_IF_STATE_SLEEP || s_motor.state == MOTOR_IF_STATE_ERROR)
+  if (s_motor.state == MOTOR_IF_STATE_ERROR)
     return RET_ERROR;
+
+  if (s_motor.state == MOTOR_IF_STATE_SLEEP)
+  {
+    MotorIf_WakeUp();
+  }
+
   if (s_motor.state == MOTOR_IF_STATE_RUNNING)
   {
     if (s_motor.direction == dir)
@@ -198,10 +204,13 @@ void MotorIf_Process(void)
       /* 목표 스텝 도달 확인 */
       if (s_motor.current_step >= s_motor.target_steps)
       {
-        Serial.println("[MOTOR] 이동 완료!");
+        Serial.println("[MOTOR] 이동 완료! 슬립 진입");
+        digitalWrite(s_motor.step_pin, LOW);
         s_motor.state = MOTOR_IF_STATE_IDLE;
         s_motor.current_step = 0;
         s_motor.target_steps = 0;
+        s_motor.step_pin_state = FALSE;
+        MotorIf_Sleep();
         return;
       }
     }
