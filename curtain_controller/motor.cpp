@@ -102,11 +102,11 @@ Ret_e MotorIf_Run(MotorIf_Dir_e dir, uint32_t speed_us)
     if (s_motor.direction == dir)
       return RET_OK;
 
-    _Motor_Disable(&s_motor);
     s_motor.state = MOTOR_IF_STATE_IDLE;
   }
 
-  s_motor.target_steps = MOTOR_IF_STEPS_CONTINUOUS;
+  /* Blynk V0/V1 제어는 5000 스텝에서 자동 종료되도록 제한 */
+  s_motor.target_steps = CURTAIN_TOTAL_STEPS;
   s_motor.current_step = 0;
   s_motor.direction = dir;
   s_motor.speed_us = speed_us;
@@ -120,7 +120,9 @@ Ret_e MotorIf_Run(MotorIf_Dir_e dir, uint32_t speed_us)
   _Motor_Enable(&s_motor);
   s_motor.state = MOTOR_IF_STATE_RUNNING;
 
-  Serial.println("[MOTOR] 연속 회전 시작");
+  Serial.print("[MOTOR] 연속 회전 시작 (최대 ");
+  Serial.print(CURTAIN_TOTAL_STEPS);
+  Serial.println(" 스텝)");
   return RET_OK;
 }
 
@@ -198,7 +200,8 @@ void MotorIf_Process(void)
       {
         Serial.println("[MOTOR] 이동 완료!");
         s_motor.state = MOTOR_IF_STATE_IDLE;
-        /* 모터 비활성화는 슬립 시 처리 */
+        s_motor.current_step = 0;
+        s_motor.target_steps = 0;
         return;
       }
     }

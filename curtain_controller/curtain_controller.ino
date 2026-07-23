@@ -57,10 +57,10 @@ void Task_SystemStateMachine(void)
     if (motor_state == MOTOR_IF_STATE_IDLE)
     {
       /* 모터 슬립 */
-      //MotorIf_Sleep();
+      MotorIf_Sleep();
 
       Serial.println("[TRANSITION] Normal → Sleep");
-      //g_system_mode = SYSTEM_MODE_SLEEP;
+      g_system_mode = SYSTEM_MODE_SLEEP;
     }
     break;
   }
