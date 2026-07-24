@@ -163,15 +163,7 @@ void MotorIf_Process(void)
   uint32_t current_time_us = micros();
 
   /* 타임아웃 체크 */
-  uint32_t expected_time_ms;
-  if (s_motor.target_steps == MOTOR_IF_STEPS_CONTINUOUS)
-  {
-    expected_time_ms = UINT32_MAX;
-  }
-  else
-  {
-    expected_time_ms = (s_motor.target_steps * s_motor.speed_us * 2) / 1000 + 5000;
-  }
+  uint32_t expected_time_ms = (s_motor.target_steps * s_motor.speed_us * 2) / 1000 + 5000;
 
   if (millis() - s_motor.step_start_time > expected_time_ms)
   {
@@ -198,22 +190,19 @@ void MotorIf_Process(void)
     digitalWrite(s_motor.step_pin, LOW);
     s_motor.step_pin_state = FALSE;
 
-    if (s_motor.target_steps != MOTOR_IF_STEPS_CONTINUOUS)
-    {
-      s_motor.current_step++;
+    s_motor.current_step++;
 
-      /* 목표 스텝 도달 확인 */
-      if (s_motor.current_step >= s_motor.target_steps)
-      {
-        Serial.println("[MOTOR] 이동 완료! 슬립 진입");
-        digitalWrite(s_motor.step_pin, LOW);
-        s_motor.state = MOTOR_IF_STATE_IDLE;
-        s_motor.current_step = 0;
-        s_motor.target_steps = 0;
-        s_motor.step_pin_state = FALSE;
-        MotorIf_Sleep();
-        return;
-      }
+    /* 목표 스텝 도달 확인 */
+    if (s_motor.current_step >= s_motor.target_steps)
+    {
+      Serial.println("[MOTOR] 이동 완료! 슬립 진입");
+      digitalWrite(s_motor.step_pin, LOW);
+      s_motor.state = MOTOR_IF_STATE_IDLE;
+      s_motor.current_step = 0;
+      s_motor.target_steps = 0;
+      s_motor.step_pin_state = FALSE;
+      MotorIf_Sleep();
+      return;
     }
   }
 
@@ -225,9 +214,9 @@ Ret_e MotorIf_Sleep(void)
   if (s_motor.state == MOTOR_IF_STATE_RUNNING)
     return RET_BUSY;
 
-  /* A4988 슬립모드: SLEEP핀 LOW [1] */
-  digitalWrite(s_motor.sleep_pin, LOW);
+  /* A4988 슬립모드: EN HIGH (출력 차단) → SLEEP LOW (절전) [1] */
   _Motor_Disable(&s_motor);
+  digitalWrite(s_motor.sleep_pin, LOW);
   s_motor.state = MOTOR_IF_STATE_SLEEP;
 
   return RET_OK;
