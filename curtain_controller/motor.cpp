@@ -1,4 +1,5 @@
 #include "motor.h"
+#include "timer.h"
 
 /* MW 내부 전역 인스턴스 */
 static Motor_t s_motor;

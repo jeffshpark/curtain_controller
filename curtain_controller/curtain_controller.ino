@@ -3,28 +3,19 @@
 
 /* MW Layer - Interface만 참조 */
 #include "motor_if.h"
+#include "timer.h"
 
 /* Application Layer */
 #include "curtain.h"
 #include "wifi_manager.h"
 #include "blynk_handler.h"
 #include "power_manager.h"
-#include "task_scheduler.h"
 
 /* 전역 객체 */
 static Curtain_t g_curtain;
 static System_Mode_e g_system_mode = SYSTEM_MODE_NORMAL;
 
 /* ===== 태스크 함수들 ===== */
-
-/*
- * Task 1ms: 모터 스텝 처리
- * - 비블로킹 방식으로 스텝 펄스 생성
- */
-void Task_MotorProcess(void)
-{
-  MotorIf_Process();
-}
 
 /*
  * Task 10ms: 시스템 상태 머신
@@ -134,9 +125,6 @@ void setup()
 {
   Serial.begin(115200);
 
-  /* Task Scheduler 초기화 */
-  TaskScheduler_Init();
-
   /* MW 초기화 (Interface 통해서) */
   MotorIf_Config_t motor_config = {
       .step_pin = STEP_PIN,
@@ -158,17 +146,35 @@ void setup()
   WiFi_Init(WIFI_SSID, WIFI_PASSWORD);
   Blynk_Init(BLYNK_AUTH_TOKEN, &g_curtain);
 
-  /* 태스크 등록 (주기별로 정렬) */
-  TaskScheduler_Register(Task_MotorProcess, 1);        /* 1ms: 모터 스텝 처리 */
-  TaskScheduler_Register(Task_BlynkRun, 5);            /* 5ms: Blynk 실행 */
-  TaskScheduler_Register(Task_SystemStateMachine, 10); /* 10ms: 시스템 상태 머신 */
-  TaskScheduler_Register(Task_WiFiReconnect, 1000);    /* 1000ms: WiFi 재연결 */
+  /* 타이머 초기화 (모든 태스크 플래그 관리: 1ms, 5ms, 10ms, 1000ms) */
+  Timer_Init();
 
   Serial.println("커튼 제어기 초기화 완료!");
 }
 
 void loop()
 {
-  /* Task Scheduler가 모든 작업을 주기별로 처리 */
-  TaskScheduler_Run();
+  /* 모터 타이머 기반 처리 (1ms) */
+  if (Timer_IsMotorProcessFlagSet())
+  {
+    MotorIf_Process();
+  }
+
+  /* Blynk 처리 (5ms) */
+  if (Timer_IsBlynkRunFlagSet())
+  {
+    Task_BlynkRun();
+  }
+
+  /* 시스템 상태 머신 처리 (10ms) */
+  if (Timer_IsSystemStateFlagSet())
+  {
+    Task_SystemStateMachine();
+  }
+
+  /* WiFi 재연결 처리 (1000ms) */
+  if (Timer_IsWiFiReconnectFlagSet())
+  {
+    Task_WiFiReconnect();
+  }
 }
