@@ -64,18 +64,6 @@ void Timer_Init(void)
 }
 
 /*
- * 타이머 종료
- */
-void Timer_Deinit(void)
-{
-    if (s_timer != NULL)
-    {
-        timerEnd(s_timer);
-        s_timer = NULL;
-    }
-}
-
-/*
  * 모터 스텝 처리 플래그 확인
  */
 bool_t Timer_IsMotorProcessFlagSet(void)

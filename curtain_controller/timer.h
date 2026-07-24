@@ -13,9 +13,6 @@
 /* 타이머 초기화 */
 void Timer_Init(void);
 
-/* 타이머 종료 */
-void Timer_Deinit(void);
-
 /* 각 태스크 플래그 확인 함수 */
 bool_t Timer_IsMotorProcessFlagSet(void);  /* 1ms: 모터 스텝 처리 */
 bool_t Timer_IsBlynkRunFlagSet(void);      /* 5ms: Blynk 실행 */

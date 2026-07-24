@@ -55,7 +55,7 @@ Ret_e MotorIf_Init(const MotorIf_Config_t *config);
 Ret_e MotorIf_Move(const MotorIf_Cmd_t *cmd);
 Ret_e MotorIf_Run(MotorIf_Dir_e dir, uint32_t speed_us);
 Ret_e MotorIf_Stop(void);
-void MotorIf_Process(void); /* 태스크 스케줄러에서 주기적으로 호출 */
+void MotorIf_Process(void); /* Timer ISR에서 1ms 주기로 호출 */
 Ret_e MotorIf_Sleep(void);
 Ret_e MotorIf_WakeUp(void);
 Ret_e MotorIf_Reset(void);
