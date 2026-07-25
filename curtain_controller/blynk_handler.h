@@ -20,5 +20,6 @@ void Blynk_ResetControlPins(void);
 void Blynk_NotifyError(void);
 void Blynk_NotifyNormal(void);
 bool_t Blynk_IsConnected(void);
+void Blynk_Log(const char *message);
 
 #endif

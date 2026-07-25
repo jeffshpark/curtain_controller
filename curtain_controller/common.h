@@ -15,8 +15,8 @@
 #define CURTAIN_SPEED_US 1000U /* 1ms 주기 (Timer ISR 기반) */
 
 /* WiFi 설정 */
-#define WIFI_SSID "skyiptime75F9"  // U+Net07F0     skyiptime75F9
-#define WIFI_PASSWORD "skylife5f9" // #FB61FDG09    skylife5f9
+#define WIFI_SSID "U+Net07F0"  // U+Net07F0     skyiptime75F9
+#define WIFI_PASSWORD "#FB61FDG09" // #FB61FDG09    skylife5f9
 
 /* Blynk 설정 */
 #define BLYNK_TEMPLATE_ID "TMPL6Bmryx2rZ"
@@ -24,8 +24,9 @@
 #define BLYNK_AUTH_TOKEN "atl18MNEfrv-_gMpWSlG09_An75QGDrb"
 
 /* Blynk Virtual Pin */
-#define VPIN_OPEN V1
-#define VPIN_CLOSE V2
-#define VPIN_STATUS V3
+#define VPIN_OPEN V0       /* 정방향 회전 */
+#define VPIN_CLOSE V1      /* 역방향 회전 */
+#define VPIN_STATUS V3     /* 상태 표시 */
+#define VPIN_TERMINAL V10  /* 터미널 로그 */
 
 #endif

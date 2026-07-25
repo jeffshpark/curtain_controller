@@ -40,7 +40,7 @@ void Task_SystemStateMachine(void)
     /* 모터 에러 체크 */
     if (motor_state == MOTOR_IF_STATE_ERROR)
     {
-      Serial.println("[ERROR] 모터 에러 발생!");
+      Blynk_Log("[ERROR] 모터 에러 발생!");
       g_system_mode = SYSTEM_MODE_ERROR;
       break;
     }
@@ -50,14 +50,14 @@ void Task_SystemStateMachine(void)
   case SYSTEM_MODE_SLEEP:
   {
     /* Sleep 모드: 절전 모드 */
-    Serial.println("[MODE] Sleep - 절전 진입");
+    Blynk_Log("[MODE] Sleep - 절전 진입");
 
     /* 모터와 ESP32 절전 */
-    Power_LightSleep(); // WiFi 패킷 수신 시 자동 웨이크업
+    Power_LightSleep(); // WiFi 패즷 수신 시 자동 웨이크업
     Power_WakeUp();
 
     /* 웨이크업 후 Normal 모드 복귀 */
-    Serial.println("[TRANSITION] Sleep → Normal (WiFi 패킷 수신)");
+    Blynk_Log("[TRANSITION] Sleep → Normal (WiFi 패즷 수신)");
     g_system_mode = SYSTEM_MODE_NORMAL;
     break;
   }
@@ -65,7 +65,7 @@ void Task_SystemStateMachine(void)
   case SYSTEM_MODE_ERROR:
   {
     /* Error 모드: 에러 처리 */
-    Serial.println("[MODE] Error - 모터 에러 상태");
+    Blynk_Log("[MODE] Error - 모터 에러 상태");
 
     /* Blynk를 통해 사용자에게 알림 */
     Blynk_NotifyError();
@@ -73,21 +73,21 @@ void Task_SystemStateMachine(void)
     /* 모터 리셋 시도 */
     if (MotorIf_Reset() == RET_OK)
     {
-      Serial.println("[TRANSITION] Error → Normal (모터 에러 해제)");
+      Blynk_Log("[TRANSITION] Error → Normal (모터 에러 해제)");
       Blynk_NotifyNormal();
       g_system_mode = SYSTEM_MODE_NORMAL;
     }
     else
     {
       /* 에러 해제 실패 시 대기 */
-      Serial.println("[ERROR] 모터 리셋 실패, 재시도 중...");
+      Blynk_Log("[ERROR] 모터 리셋 실패, 재시도 중...");
     }
     break;
   }
 
   default:
     /* 비정상 상태 - Normal로 복귀 */
-    Serial.println("[WARNING] 알 수 없는 모드, Normal로 복귀");
+    Blynk_Log("[WARNING] 알 수 없는 모드, Normal로 복귀");
     g_system_mode = SYSTEM_MODE_NORMAL;
     break;
   }
@@ -149,7 +149,7 @@ void setup()
   /* 타이머 초기화 (모든 태스크 플래그 관리: 1ms, 5ms, 10ms, 1000ms) */
   Timer_Init();
 
-  Serial.println("커튼 제어기 초기화 완료!");
+  Blynk_Log("커튼 제어기 초기화 완료!");
 }
 
 void loop()
